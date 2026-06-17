@@ -1,0 +1,7 @@
+Package: netclean
+Version: 1.0
+Section:admin
+Priority: optional
+Architecture: all
+Maintainer: Valimbavaka lafovidy240@gmail.com
+Description: Outil de nettoyage et de supervision reseau en Bash.

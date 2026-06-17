@@ -1,0 +1,82 @@
+#!/bin/bash
+journaliser_action() {
+	local message=$1
+	echo "$(date "+%Y-%m-%d %H-%M-%S") - $USER -$message" >> /var/log/netclean.log
+}
+while true;
+do
+	echo "====== NETCLEAN ========"
+	echo "1.Afficher toutes les connexions réseau active (écoute et établie)"
+	echo "2.Trouver le processus qui écoute sur un port spécifique"
+	echo "3.Afficher le traffic réseau par processus (si disponible via outil standard)"
+	echo "4.Tuer le processus associé à un port réseau (Arret propre) "
+	echo "5.Tuer un processus associé à un port réseau (Arret forcé)"
+	echo "6.Quitter"
+	echo "Entrez l'option que vous voulez faire:"
+	read option
+	while [ $option -ne 6 ];
+	do
+		if [ $option -eq 1 ];then
+			echo "=== Connexions réseau actives ==="
+			sudo ss -tulpn
+			killall netclean
+			echo "==============================="
+		elif [ $option -eq 2 ];then
+			echo "=== Trouver un processus par son port ==="
+			echo "Entrez le numéro de port dont vous voulez voir quel processus l'utilise"
+			read port
+				if [ -z $port ];then
+					echo "Erreur:port vide"
+				elif  [[ $port = [a-z] ]];then
+					echo "il faut que le numéro de port soit un chiffre"
+				elif [ $port -lt 1 || $port -gt 65535 ];then
+			       		echo "Erreur:le port doit etre compris entre 1 à 65535"	
+				else
+					echo "Recherche du processus sur le port $port..."
+					resultat=$(sudo ss -tulpn | grep -E ":$port\s")
+					if [ -z "$resultat" ];then
+						echo "aucun processus n'écoute sur le port $port"
+					else
+						echo "Le processus qui utilise ce port est:"
+						echo "$resultat"
+					fi
+				fi
+				echo "======================"
+		elif [ $option -eq 3 ];then
+			echo "=== Affichage du traffic réseau par processus ==="
+			sudo ss -ti
+		elif [ $option -eq 4 ];then
+			echo "Entrez le numéro de port dont vous voulez supprimer le processus"
+			read port
+			resultat=$(sudo ss -tulpn | grep -E "^pid=")
+			if [ -z $resultat ];then
+				echo "Aucun processus n'écoute sur le port $port"
+			else
+				kill $resultat
+				echo "processus arreté proprement"
+				journaliser_action "SIGTERM envoyé au processus $resultat sur le port $port"
+			fi
+		elif [ $option -eq 5 ];then
+			echo "Entrez le numéro de port dont vous voulez forcer la suppression du processus"
+                	read port
+                	resultat=$(sudo ss -tulpn | grep -E "^pid=")
+                	if [ -z $resultat ];then
+                        	echo "Aucun processus n'écoute sur le port $port"
+                	else
+				echo "Etes vous sure de forcer la suppression du processus associé"
+				read choix
+				if [ "$choix" -eq "oui" ];then
+                        		kill -9 $resultat
+                        		echo "processus arreté proprement"
+					journaliser_action "SICKILL envoyé au processus $resultat sut le port $port"
+				else
+
+					echo "Choisissez une autre option"
+				fi
+                	fi
+		fi
+	done
+		if [ $option -eq 6 ];then
+			exit 0	
+		fi	
+done

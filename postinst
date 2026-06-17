@@ -1,0 +1,6 @@
+#!/bin/bash
+chmod +x /usr/local/bin/netclean
+touch /var/log/netclean.log
+chmod 666 /var/log/netclean.log
+echo "Netclean installé avec succès."
+exit 0

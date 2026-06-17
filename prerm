@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "Suppression de netclean en cours..."
+exit 0
+
